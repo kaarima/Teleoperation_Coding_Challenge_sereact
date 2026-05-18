@@ -118,20 +118,19 @@ A camera window opens showing the live feed with hand landmarks drawn.
 
 | Action | Result |
 |---|---|
-| Move left hand in any direction | Left arm end-effector follows in XY plane |
-| Move right hand in any direction | Right arm end-effector follows in XY plane |
-| Rotate left wrist | Left arm rotates around Z axis |
-| Rotate right wrist | Right arm rotates around Z axis |
-| Pinch left hand (thumb + index close together) | Left gripper closes |
+| Pinch left hand (bring thumb + index finger together) | Left gripper closes |
 | Open left hand | Left gripper opens |
-| Pinch right hand | Right gripper closes |
+| Pinch right hand (bring thumb + index finger together) | Right gripper closes |
 | Open right hand | Right gripper opens |
+
+**Current implemented controls:**
+- Gripper open/close via pinch gesture is fully working on both arms
+- End-effector XY movement and wrist rotation are architecture-ready (MoveIt Servo configured) but not yet mapped to hand gestures in this version
 
 **Tips:**
 - Stand 1–2 meters from the camera
 - Ensure good lighting on your hands
-- Both hands can be tracked simultaneously
-- Small tremors are filtered automatically — only deliberate movement drives the arms
+- Perform pinch gestures clearly and deliberately for best detection
 
 ## Key ROS Topics
 
