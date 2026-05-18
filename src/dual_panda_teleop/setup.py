@@ -41,8 +41,8 @@ setup(
 
             "hand_teleop = dual_panda_teleop.hand_teleop_node:main",
 
+            "ee_teleop = dual_panda_teleop.ee_teleop_node:main",
             "moveit_follower = dual_panda_teleop.moveit_follower_node:main",
-
         ],
     },
 )
