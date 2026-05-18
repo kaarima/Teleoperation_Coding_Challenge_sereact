@@ -131,6 +131,9 @@ A camera window opens showing the live feed with hand landmarks drawn.
 - Stand 1–2 meters from the camera
 - Ensure good lighting on your hands
 - Perform pinch gestures clearly and deliberately for best detection
+  ## Video Demo
+
+A recorded demonstration of the system in action is attached in this repository.
 
 ## Key ROS Topics
 
