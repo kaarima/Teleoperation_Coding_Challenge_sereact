@@ -3,21 +3,29 @@ import rclpy
 from rclpy.node import Node
 
 from geometry_msgs.msg import PoseStamped
+from geometry_msgs.msg import TwistStamped
 
-from sensor_msgs.msg import JointState
+import math
 
-class MoveFollower(Node):
+
+class ServoTeleop(Node):
 
     def __init__(self):
 
-        super().__init__("moveit_follower")
+        super().__init__("servo_teleop")
 
-        self.left_goal = None
-        self.right_goal = None
+        self.prev_left=None
+        self.prev_right=None
 
-        self.pub = self.create_publisher(
-            JointState,
-            "/joint_states",
+        self.pub_left=self.create_publisher(
+            TwistStamped,
+            "/servo_left/delta_twist_cmds",
+            10
+        )
+
+        self.pub_right=self.create_publisher(
+            TwistStamped,
+            "/servo_right/delta_twist_cmds",
             10
         )
 
@@ -35,97 +43,79 @@ class MoveFollower(Node):
             10
         )
 
-        self.timer = self.create_timer(
-            0.05,
-            self.tick
-        )
 
-    def left_cb(self,msg):
+    def pose_to_twist(self,msg,last):
 
-        self.left_goal = msg
+        t=TwistStamped()
 
-    def right_cb(self,msg):
-
-        self.right_goal = msg
-
-    def tick(self):
-
-        if (
-            self.left_goal is None
-            or
-            self.right_goal is None
-        ):
-
-            return
-
-        js = JointState()
-
-        js.header.stamp = (
+        t.header.stamp=(
             self.get_clock()
             .now()
             .to_msg()
         )
 
-        js.name = [
+        if last is None:
+            return t
 
-            "left_panda_joint1",
-            "left_panda_joint2",
-            "left_panda_joint3",
-            "left_panda_joint4",
-            "left_panda_joint5",
-            "left_panda_joint6",
-            "left_panda_joint7",
+        dx=(
+            msg.pose.position.x
+            -
+            last.pose.position.x
+        )
 
-            "right_panda_joint1",
-            "right_panda_joint2",
-            "right_panda_joint3",
-            "right_panda_joint4",
-            "right_panda_joint5",
-            "right_panda_joint6",
-            "right_panda_joint7"
+        dy=(
+            msg.pose.position.y
+            -
+            last.pose.position.y
+        )
 
-        ]
+        t.twist.linear.x=dx*4
 
-        lx = self.left_goal.pose.position.x
-        ly = self.left_goal.pose.position.y
+        t.twist.linear.y=dy*4
 
-        rx = self.right_goal.pose.position.x
-        ry = self.right_goal.pose.position.y
+        t.twist.linear.z=0.0
 
-        js.position = [
+        t.twist.angular.z=dx*2
 
-            lx,
-            ly,
-            -lx,
-            -2.5,
-            ly,
-            lx,
-            -ly,
+        return t
 
-            rx,
-            ry,
-            -rx,
-            -2.5,
-            ry,
-            rx,
-            -ry
 
-        ]
+    def left_cb(self,msg):
 
-        self.pub.publish(js)
+        t=self.pose_to_twist(
+            msg,
+            self.prev_left
+        )
+
+        self.pub_left.publish(t)
+
+        self.prev_left=msg
+
+
+    def right_cb(self,msg):
+
+        t=self.pose_to_twist(
+            msg,
+            self.prev_right
+        )
+
+        self.pub_right.publish(t)
+
+        self.prev_right=msg
+
 
 
 def main():
 
     rclpy.init()
 
-    node = MoveFollower()
+    node=ServoTeleop()
 
     rclpy.spin(node)
 
     rclpy.shutdown()
 
 
-if __name__ == "__main__":
+if __name__=="__main__":
 
     main()

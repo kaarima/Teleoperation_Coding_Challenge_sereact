@@ -1,0 +1,10 @@
+move_group_name: left_arm
+ee_frame_name: left_panda_hand
+command_in_type: "unitless"
+cartesian_command_in_topic: /servo_left/delta_twist_cmds
+joint_topic: /joint_states
+robot_link_command_frame: left_panda_hand
+planning_frame: dual_arm_base_link
+command_out_topic: /left_arm_controller/joint_trajectory
+publish_period: 0.01
+incoming_command_timeout: 0.1

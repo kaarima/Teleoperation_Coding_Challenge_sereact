@@ -19,6 +19,10 @@ setup(
             "share/" + package_name,
             ["package.xml"],
         ),
+        (
+            "share/" + package_name + "/launch",
+            ["launch/teleop.launch.py"],
+        ),
     ],
 
     install_requires=[
@@ -43,6 +47,8 @@ setup(
 
             "ee_teleop = dual_panda_teleop.ee_teleop_node:main",
             "moveit_follower = dual_panda_teleop.moveit_follower_node:main",
+
+            "gripper_node=dual_panda_teleop.gripper_node:main"
         ],
     },
 )
