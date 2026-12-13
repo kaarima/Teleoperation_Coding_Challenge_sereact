@@ -1,63 +1,43 @@
+# dual-arm teleop (sereact coding challenge)
 
-# Dual-Arm Teleoperation System — Sereact Coding Challenge
+wave at a webcam and two Panda arms wave back. kind of.
 
-A ROS2 Humble workspace for real-time teleoperation of dual Franka Panda robot arms using hand tracking from a standard webcam. The operator controls two 6DOF arms visualized in RViz by moving their hands in front of the camera. No simulator is used — the system publishes joint states compatible with a real robot.
+a ROS 2 Humble workspace: a normal webcam tracks your hands, and two Franka Panda arms in RViz follow.
+no simulator, it just publishes joint states, the same kind a real robot would eat.
 
-## System Requirements
-
-- Ubuntu 22.04
-- ROS2 Humble
-- Standard webcam (USB or built-in)
-- Python 3.10+
-
-## Architecture
+## how it works
 
 ```
-Webcam
-  → MediaPipe Hands (landmark detection, up to 2 hands)
-  → EMA noise filter (alpha=0.25, dead zone applied)
-  → Twist velocity conversion (2D + 1D rotation)
-  → MoveIt Servo (streaming IK ~100Hz)
-  → ros2_control joint trajectory controllers
-  → RViz visualization
+webcam
+  → MediaPipe Hands (finds up to 2 hands)
+  → smoothing filter (EMA, alpha 0.25, with a dead zone so it doesn't drift)
+  → turns hand motion into velocity commands
+  → MoveIt Servo (IK at ~100 Hz)
+  → ros2_control controllers
+  → RViz
 ```
 
-- Left hand → controls left arm (planning group: left_arm)
-- Right hand → controls right arm (planning group: right_arm)
-- Pinch gesture (thumb tip + index tip) → gripper open/close
-- Motion constrained to XY plane + Z-axis yaw (no depth camera needed)
-- Self-collision avoidance via MoveIt planning scene shared between both arms
+- left hand → left arm, right hand → right arm
+- pinch (thumb + index) → gripper closes
+- only moves in the XY plane + wrist yaw, because a webcam has no idea how far away you are
+- the two arms share one MoveIt scene so they don't punch each other
 
-## Workspace Structure
+## what actually works right now
 
-```
-sereact_ws/
-  src/
-    dual_arm_description/
-      config/
-        controllers.yaml
-    dual_arm_moveit_config_v2/
-      config/
-        servo/
-          servo_left.yaml
-          servo_right.yaml
-      launch/
-        demo.launch.py
-        servo.launch.py
-        move_group.launch.py
-        spawn_controllers.launch.py
-    dual_panda_teleop/
-      dual_panda_teleop/
-        ee_teleop_node.py
-        hand_teleop_node.py
-        gripper_node.py
-        moveit_follower_node.py
-      launch/
-        teleop.launch.py
-    pymoveit2/
-```
+being honest:
+- **pinch to open/close the grippers: works, both arms**
+- moving the arms with your hands: everything's wired up (MoveIt Servo is configured), it's just not mapped to the hand yet
 
-## Install Dependencies
+| you do | it does |
+|---|---|
+| pinch left hand | left gripper closes |
+| open left hand | left gripper opens |
+| pinch right hand | right gripper closes |
+| open right hand | right gripper opens |
+
+## you need
+
+Ubuntu 22.04, ROS 2 Humble, Python 3.10+, a webcam.
 
 ```bash
 sudo apt update
@@ -74,110 +54,63 @@ sudo apt install -y \
 pip install mediapipe opencv-python numpy
 ```
 
-## Build
+## build
 
 ```bash
 cd ~/sereact_ws
-
-# Initialize pymoveit2 submodule
-git submodule update --init --recursive
-
-# Build
+git submodule update --init --recursive   # pymoveit2
 colcon build --symlink-install
-
-# Source
 source install/setup.bash
 ```
 
-## Run
+## run
 
-Open three terminals. Source the workspace in each one:
+three terminals, and `source ~/sereact_ws/install/setup.bash` in each. yes, each.
 
 ```bash
-source ~/sereact_ws/install/setup.bash
-```
-
-**Terminal 1 — RViz + MoveIt + controllers:**
-```bash
+# 1: RViz + MoveIt + controllers. wait until you see both arms
 ros2 launch dual_arm_moveit_config_v2 demo.launch.py
-```
-Wait until RViz opens and both arms are visible before proceeding.
 
-**Terminal 2 — MoveIt Servo nodes:**
-```bash
+# 2: MoveIt Servo
 ros2 launch dual_arm_moveit_config_v2 servo.launch.py
-```
 
-**Terminal 3 — Teleoperation node:**
-```bash
+# 3: the teleop node. a camera window opens with your hand skeleton on it
 ros2 run dual_panda_teleop ee_teleop_node
 ```
-A camera window opens showing the live feed with hand landmarks drawn.
 
-## How to Operate
+tips: stand 1-2 m from the camera, have good light, and pinch like you mean it.
 
-| Action | Result |
-|---|---|
-| Pinch left hand (bring thumb + index finger together) | Left gripper closes |
-| Open left hand | Left gripper opens |
-| Pinch right hand (bring thumb + index finger together) | Right gripper closes |
-| Open right hand | Right gripper opens |
+## topics
 
-**Current implemented controls:**
-- Gripper open/close via pinch gesture is fully working on both arms
-- End-effector XY movement and wrist rotation are architecture-ready (MoveIt Servo configured) but not yet mapped to hand gestures in this version
-
-**Tips:**
-- Stand 1–2 meters from the camera
-- Ensure good lighting on your hands
-- Perform pinch gestures clearly and deliberately for best detection
-  ## Video Demo
-
-A recorded demonstration of the system in action is attached in this repository.
-
-## Key ROS Topics
-
-| Topic | Type | Description |
+| topic | type | what |
 |---|---|---|
-| `/joint_states` | `sensor_msgs/JointState` | All joint angles published continuously |
-| `/servo_left/delta_twist_cmds` | `geometry_msgs/TwistStamped` | Left arm velocity input to Servo |
-| `/servo_right/delta_twist_cmds` | `geometry_msgs/TwistStamped` | Right arm velocity input to Servo |
-| `/left_arm_controller/joint_trajectory` | `trajectory_msgs/JointTrajectory` | Left arm output to controller |
-| `/right_arm_controller/joint_trajectory` | `trajectory_msgs/JointTrajectory` | Right arm output to controller |
+| `/joint_states` | `sensor_msgs/JointState` | all joint angles |
+| `/servo_left/delta_twist_cmds` | `geometry_msgs/TwistStamped` | left arm velocity → Servo |
+| `/servo_right/delta_twist_cmds` | `geometry_msgs/TwistStamped` | right arm velocity → Servo |
+| `/left_arm_controller/joint_trajectory` | `trajectory_msgs/JointTrajectory` | left arm → controller |
+| `/right_arm_controller/joint_trajectory` | `trajectory_msgs/JointTrajectory` | right arm → controller |
 
-Planning frame: `dual_arm_base_link`
-Left EE frame: `left_panda_hand`
-Right EE frame: `right_panda_hand`
+frames: planning `dual_arm_base_link`, left hand `left_panda_hand`, right hand `right_panda_hand`.
 
-## Design Decisions
+## why i did it this way
 
-**MoveIt Servo over OMPL replanning**
-Full trajectory planning takes 200–800ms per call, causing freezing during real-time hand tracking. MoveIt Servo streams incremental IK at ~100Hz with ~10ms latency — safe for a real robot to consume directly.
+- **MoveIt Servo, not replanning.** a full plan takes 200-800 ms, so the arms freeze while you wave. Servo streams IK at ~100 Hz, ~10 ms delay.
+- **two Servo instances.** one planning group for both arms with one target kept failing IK. two separate ones, 7 joints each, just work.
+- **smoothing.** MediaPipe is jittery at ~30 Hz. EMA (alpha 0.25) calms it down, and the dead zone stops drift when you hold still.
+- **2D + yaw.** no depth camera, so `linear.z` is always 0. wrist yaw comes from the angle between the wrist (landmark 0) and the middle finger base (landmark 9).
 
-**Two independent Servo instances**
-A single dual_arm planning group with one EE target causes IK failures. Two independent Servo nodes each solve for 7 joints — reliable and fully decoupled.
+## not perfect
 
-**EMA noise filtering**
-MediaPipe landmarks are noisy at ~30Hz. Exponential moving average (alpha=0.25) removes high-frequency jitter. A dead zone ignores sub-threshold movement to prevent drift when the operator holds still.
+- no depth, Z is stuck. a depth camera would fix that
+- bad light or hands out of frame = sad tracking
+- the gripper is open/closed by position, no force feedback
 
-**2D + 1D constraint**
-Since no depth camera is available, twist.linear.z is always set to 0.0. Wrist yaw is extracted from the angle between wrist landmark (0) and middle finger MCP (9), mapped to twist.angular.z.
+## links
 
-## Limitations
-
-- No depth control (Z axis fixed) — a depth camera would enable full 3D movement
-- Tracking degrades in poor lighting or when hands leave the frame
-- Gripper uses position threshold, not force feedback
-
-## References
-
-- [MoveIt Servo Tutorial](https://moveit.picknik.ai/main/doc/examples/realtime_servo/realtime_servo_tutorial.html)
+- [MoveIt Servo tutorial](https://moveit.picknik.ai/main/doc/examples/realtime_servo/realtime_servo_tutorial.html)
 - [MediaPipe Hands](https://developers.google.com/mediapipe/solutions/vision/hand_landmarker)
 - [pymoveit2 by AndrejOrsula](https://github.com/AndrejOrsula/pymoveit2)
 - [Franka ROS2](https://github.com/frankaemika/franka_ros2)
 - [ros2_control](https://control.ros.org/humble/index.html)
 
-## Author
-
-Karima — Sereact Teleoperation Coding Challenge
-```
+made by Karima for the Sereact teleoperation coding challenge
