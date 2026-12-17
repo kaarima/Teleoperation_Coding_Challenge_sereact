@@ -1,4 +1,5 @@
-![Uploading sereact_gripper.gif…]()
+<img width="800" height="266" alt="sereact_gripper" src="https://github.com/user-attachments/assets/ff7d6655-78d1-4d9c-a273-009629f71614" />
+
 # dual-arm teleop (sereact coding challenge)
 
 wave at a webcam and two Panda arms wave back. kind of.
