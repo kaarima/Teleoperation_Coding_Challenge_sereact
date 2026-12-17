@@ -1,3 +1,4 @@
+![Uploading sereact_gripper.gif…]()
 # dual-arm teleop (sereact coding challenge)
 
 wave at a webcam and two Panda arms wave back. kind of.
